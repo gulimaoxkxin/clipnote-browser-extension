@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ClipNote 随手记</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+
+  <!-- 顶部：Logo + 产品名 + 新建 -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 3h8l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/>
+          <path d="M14 3v4h4"/>
+          <path d="M8.5 12h7"/>
+          <path d="M8.5 16h5"/>
+        </svg>
+      </span>
+      <div class="brand-text">
+        <h1>ClipNote</h1>
+        <span class="sub">随手记</span>
+      </div>
+    </div>
+    <button id="newBtn" class="icon-btn new" title="新建记录" aria-label="新建记录">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M12 5v14M5 12h14"/>
+      </svg>
+    </button>
+  </header>
+
+  <!-- 搜索入口 -->
+  <div class="searchbar">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <circle cx="11" cy="11" r="7"/>
+      <path d="M21 21l-4.3-4.3"/>
+    </svg>
+    <input id="searchInput" type="text" placeholder="搜索标题、正文、标签…" autocomplete="off">
+    <button id="searchClear" class="icon-btn" title="清空" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M18 6L6 18M6 6l12 12"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- 快速记录 -->
+  <section class="composer card">
+    <input id="composerTitle" type="text" placeholder="标题（可选）" autocomplete="off">
+    <textarea id="composerBody" placeholder="粘贴文字或网页链接，写下想法…&#10;支持 Ctrl+V 粘贴，自动识别 URL"></textarea>
+    <div id="urlChip" class="url-chip" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/>
+        <path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>
+      </svg>
+      <span></span>
+    </div>
+    <div class="composer-row">
+      <input id="composerTags" type="text" placeholder="标签，用逗号分隔（可选）" autocomplete="off">
+      <select id="composerCategory" title="分类"></select>
+    </div>
+    <button id="saveBtn" class="primary-btn">保存记录</button>
+  </section>
+
+  <!-- 收藏入口 -->
+  <div class="filters">
+    <button id="favChip" class="chip" title="只看收藏">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.8l-5.8 3.1 1.1-6.5L2.6 9.8l6.5-.9z"/>
+      </svg>
+      收藏
+    </button>
+  </div>
+
+  <!-- 分类标签 -->
+  <section class="categories">
+    <div class="section-head"><h2>分类标签</h2></div>
+    <div id="catChips" class="chips"></div>
+    <div class="add-cat">
+      <input id="newCatInput" type="text" placeholder="新建分类…" autocomplete="off">
+      <button id="addCatBtn" class="icon-btn" title="添加分类">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M12 5v14M5 12h14"/>
+        </svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- 最近记录 -->
+  <section class="notes">
+    <div class="section-head">
+      <h2>最近记录</h2>
+      <span id="listMeta" class="meta"></span>
+    </div>
+    <div id="notesList"></div>
+    <div id="emptyState" class="empty" hidden><p></p></div>
+  </section>
+
+  <!-- 底部：记录总数 / 数据设置 / 备份 -->
+  <footer class="foot">
+    <div class="foot-count">共 <strong id="countNum">0</strong> 条记录</div>
+    <div class="foot-actions">
+      <button id="exportBtn" title="导出全部记录为 JSON">导出 JSON</button>
+      <button id="importBtn" title="从 JSON 备份恢复">导入 JSON</button>
+      <button id="clearBtn" class="danger-text" title="清空全部记录">清空</button>
+    </div>
+    <input id="importFile" type="file" accept=".json,application/json" hidden>
+  </footer>
+
+  <!-- 编辑弹窗 -->
+  <div id="modal" class="modal" hidden>
+    <div class="modal-backdrop" data-act="close-modal"></div>
+    <div class="modal-card">
+      <input id="editTitle" type="text" placeholder="标题" autocomplete="off">
+      <textarea id="editBody" placeholder="内容"></textarea>
+      <div id="editUrl" class="url-chip" hidden></div>
+      <input id="editTags" type="text" placeholder="标签，用逗号分隔" autocomplete="off">
+      <select id="editCategory"></select>
+      <div class="modal-actions">
+        <button id="editCancel">取消</button>
+        <button id="editSave" class="primary">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" role="status"></div>
+
+  <script src="sidepanel.js"></script>
+</body>
+</html>
