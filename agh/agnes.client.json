@@ -1,0 +1,25 @@
+{
+  "client": {
+    "id": "clipnote",
+    "entry": "./client.js",
+    "lifetime": "profile",
+    "styles": [],
+    "slots": [],
+    "services": [],
+    "projections": [],
+    "homeEntries": [
+      {
+        "id": "clipnote-notes",
+        "placement": "primary",
+        "navigation": {
+          "title": "ClipNote",
+          "titles": {
+            "zh-CN": "ClipNote 随手记"
+          },
+          "icon": "file",
+          "order": 20
+        }
+      }
+    ]
+  }
+}

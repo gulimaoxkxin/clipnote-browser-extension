@@ -1,0 +1,95 @@
+{
+  "name": "@2444962316-png/clipnote",
+  "version": "1.1.2",
+  "private": true,
+  "type": "module",
+  "description": "ClipNote notes for Chrome, Edge and the AGH workbench",
+  "exports": "./agh/index.mjs",
+  "files": [
+    "agh",
+    "manifest.json",
+    "background.js",
+    "sidepanel.html",
+    "sidepanel.css",
+    "sidepanel.js",
+    "icons",
+    "README.md",
+    "LICENSE"
+  ],
+  "agnes": {
+    "provides": [
+      "ui"
+    ],
+    "metadata": {
+      "displayName": "ClipNote",
+      "summary": "Local notes for Chrome, Edge and the AGH workbench.",
+      "description": "Save, search, edit, categorize and back up notes. Each environment uses separate local storage.",
+      "locales": {
+        "zh-CN": {
+          "displayName": "ClipNote 随手记",
+          "summary": "Chrome、Edge 与 AGH 工作台随手记。",
+          "description": "支持记录、搜索、编辑、分类、收藏与 JSON 备份，各端独立保存。"
+        }
+      }
+    },
+    "plugins": [
+      {
+        "export": "clipnote",
+        "id": "ext:2444962316-png/clipnote",
+        "apiRange": "^5.0.0",
+        "capabilities": {
+          "ui": true
+        },
+        "metadata": {
+          "displayName": "ClipNote",
+          "summary": "Local notes for Chrome, Edge and the AGH workbench.",
+          "description": "Save, search, edit, categorize and back up notes. Each environment uses separate local storage.",
+          "locales": {
+            "zh-CN": {
+              "displayName": "ClipNote 随手记",
+              "summary": "Chrome、Edge 与 AGH 工作台随手记。",
+              "description": "支持记录、搜索、编辑、分类、收藏与 JSON 备份，各端独立保存。"
+            }
+          }
+        },
+        "uiEntries": [
+          {
+            "id": "clipnote-guide",
+            "placement": "sidebar",
+            "title": {
+              "en": "ClipNote browser setup",
+              "zh-CN": "ClipNote 浏览器安装说明"
+            },
+            "markdown": {
+              "en": "ClipNote supports Chrome and Edge. Adopt the ClipNote application in Settings → Applications to enable the notes page and right workbench panel in AGH. Each environment stores notes separately; use JSON export/import to transfer notes.",
+              "zh-CN": "# ClipNote\n\n浏览器版：在 Chrome 或 Edge 的扩展管理页开启开发者模式，加载包含 manifest.json 的 ClipNote 文件夹。\n\nAGH 版：在“设置 → 应用”中预览并采用 ClipNote 后，通过左侧 ClipNote 入口，或会话工作台右侧的 ClipNote 面板记笔记。\n\nChrome、Edge 与 AGH 各自保存数据，可通过导出和导入 JSON 互通，不会自动同步。"
+            }
+          }
+        ]
+      }
+    ],
+    "clientDescriptors": [
+      {
+        "rowId": "ext:2444962316-png/clipnote",
+        "path": "./agh/agnes.client.json"
+      }
+    ],
+    "application": {
+      "id": "clipnote",
+      "presentation": {
+        "navigation": {
+          "entries": [
+            "@2444962316-png/clipnote#clipnote-notes"
+          ]
+        }
+      }
+    }
+  },
+  "license": "Apache-2.0",
+  "scripts": {
+    "build:agh": "node tools/build-agh.mjs"
+  },
+  "engines": {
+    "agh": "0.1.0"
+  }
+}

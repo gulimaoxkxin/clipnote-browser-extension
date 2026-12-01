@@ -34,3 +34,6 @@ User Data/
 chrome-profile/
 playwright-report/
 test-results/
+
+# Local release and integration verification
+.release-work/

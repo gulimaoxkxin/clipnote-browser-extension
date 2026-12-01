@@ -2,9 +2,9 @@
 
 <img src="icons/icon128.png" width="64" height="64" alt="ClipNote 图标">
 
-轻量级浏览器侧边栏备忘录。浏览网页时，把文字、链接和灵感随手存下来，无需切换标签页。
+支持 Agnes Harness、Chrome 和 Edge 的轻量级便签。可在 AGH 工作台右侧边聊边记，也可在浏览器侧边栏保存文字、链接和灵感。
 
-基于 Chrome Extension Manifest V3，无第三方运行依赖，无需构建，也无需注册账号。
+浏览器版基于 Extension Manifest V3，AGH 版复用同一套界面与交互逻辑。运行文件已包含在仓库中，使用时无需构建，也无需注册额外账号。
 
 ## 核心功能
 
@@ -39,7 +39,7 @@
 
 ## Edge 安装
 
-项目使用 Chromium 扩展 API，可在支持 Side Panel API 的 Microsoft Edge 中尝试本地加载；尚未完成 Edge 实机验证。
+项目使用 Microsoft Edge 官方支持的 `chrome.sidePanel` API，同一套扩展文件可在 Chrome 与 Edge 中加载。自动化已在 Edge 149.0.4022.80 中验证加载启用、扩展页面保存记录、识别链接及刷新后保留数据；使用者已完成 Edge 侧边栏功能测试并确认可正常使用。
 
 1. 打开 `edge://extensions`，开启「开发人员模式」。
 2. 点击「加载解压缩的扩展」，选择包含 `manifest.json` 的文件夹。
@@ -68,9 +68,24 @@
 
 导入会覆盖现有记录，建议先导出备份。
 
+## 在 AGH 中使用便签
+
+AGH 版提供真正可操作的便签页面及会话工作台右侧面板，复用浏览器版的记录、编辑、搜索、分类、收藏和 JSON 备份功能。
+
+1. 安装、信任并启用 ClipNote AGH 插件包。
+2. 在「设置 → 应用」中预览并采用 ClipNote；原生界面需要这一步单独批准。
+3. 通过左侧「ClipNote」打开便签页面，或在会话「工作台」的右侧面板选择「ClipNote」。
+
+采用 ClipNote 不替换 AGH 的导航、对话、输入框等内置界面。恢复官方界面会撤下原生便签入口，不会删除本地便签。
+
+AGH 笔记保存在当前浏览器、当前 AGH 站点的本地存储中，不会跟随 AGH 用户账号同步。Chrome 扩展、Edge 扩展与 AGH 分别保存笔记；可通过 JSON 导出、导入互通。清除站点数据会清除 AGH 便签，请定期导出备份。
+
+AGH 客户端由 `tools/build-agh.mjs` 从现有浏览器页面、样式和交互逻辑生成，使用 Shadow DOM 隔离样式及元素 ID；不读取浏览器扩展笔记。
+
 ## 技术实现
 
-- **界面**：原生 HTML、CSS、JavaScript，无框架、无打包流程。
+- **浏览器界面**：原生 HTML、CSS、JavaScript，无框架、无打包流程。
+- **AGH 界面**：使用宿主提供的 React 加载器挂载复用页面，提供独立便签页和工作台右侧面板，无新增运行依赖。
 - **扩展清单**：Manifest V3，`side_panel.default_path` 指向 `sidepanel.html`。
 - **后台**：`background.js` 作为 Service Worker，配置点击工具栏图标打开侧边栏。
 - **存储**：`chrome.storage.local`，数据键为 `clipnote.v1`。普通网页预览时回退到 `localStorage`。
@@ -91,6 +106,13 @@
 ```text
 clipnote/
 ├── .gitignore
+├── LICENSE
+├── package.json           # AGH 插件包声明
+├── agh.market.json        # 固定版本的投稿者授权
+├── agh/
+│   ├── index.mjs          # AGH 后端声明入口
+│   ├── agnes.client.json  # AGH 客户端和页面声明
+│   └── client.js          # 生成的便签页面及右侧面板
 ├── README.md
 ├── manifest.json
 ├── background.js
@@ -133,4 +155,13 @@ Node 脚本仅使用内置模块；PowerShell 脚本使用 Windows 的 .NET/Syst
 
 - Chrome：已由使用者完成本地安装及功能测试，运行正常。
 - 发布前检查：清单、JavaScript 语法、图标格式及尺寸、页面资源路径已验证。
-- Edge：尚未实机验证。
+- Edge：使用者已完成侧边栏功能测试并确认运行正常；自动化另验证了 Edge 149.0.4022.80 的加载、保存、链接识别和刷新持久化。
+- AGH：已在 `agh 0.1.0`、Node.js `24.20.0`、源码构建 `f6b4fda5fe24421bd5e929b8c16676fb3c9d927f` 中实测。ClipNote 1.1.2 的独立便签页、右侧面板、保存和刷新持久化通过；视觉实测确认 Shadow DOM 样式表生效、图标为 20 × 20 像素。React/DOM 回归另覆盖编辑、搜索、标签、收藏及卸载清理。
+- `engines.agh` 暂声明精确版本 `0.1.0`，对应已验证的宿主版本；未声称兼容所有旧版或未来版本。原生界面需要安装、信任、启用，并在「设置 → 应用」中明确采用。
+- 此次投稿保留真实的 `capabilities.ui: true`，需要市场维护者人工审核，不以删减权限或功能换取自动合并。
+
+## 许可证
+
+采用 Apache License 2.0，详见 [LICENSE](LICENSE)。
+
+重新生成 AGH 客户端：`node tools/build-agh.mjs`。浏览器版运行文件无需构建。
