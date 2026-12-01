@@ -165,3 +165,11 @@ Node 脚本仅使用内置模块；PowerShell 脚本使用 Windows 的 .NET/Syst
 采用 Apache License 2.0，详见 [LICENSE](LICENSE)。
 
 重新生成 AGH 客户端：`node tools/build-agh.mjs`。浏览器版运行文件无需构建。
+
+## 市场发布身份
+
+源码仓库：https://github.com/gulimaoxkxin/clipnote-browser-extension
+
+AGH 包名：`@gulimaoxkxin/clipnote`。1.1.3 仅更新发布账号、包身份和投稿授权；三端界面及业务逻辑与已测试的 1.1.2 相同。浏览器扩展清单版本仍为 1.0.0，AGH 包版本为 1.1.3。
+
+AGH 原生界面需要安装、信任并启用插件后，在“设置 → 应用”预览并采用 ClipNote。真实声明 `ui` 能力，市场投稿需维护者人工审核。更换包身份后的确切发版尚未在干净 AGH 实例重新安装测试；上文运行测试记录对应原 1.1.2。
