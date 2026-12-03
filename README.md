@@ -6,6 +6,11 @@
 
 浏览器版基于 Extension Manifest V3，AGH 版复用同一套界面与交互逻辑。运行文件已包含在仓库中，使用时无需构建，也无需注册额外账号。
 
+## 1.1.4 数据保存与升级
+AGH 新版通过宿主 profile 服务将笔记写入当前配置的插件专属 store。Chrome 和 Edge 使用各自扩展的本地存储。请定期导出 JSON，并自行核实 AGH 备份是否包含插件数据。
+旧版 AGH 笔记保存在原浏览器、原站点地址的 localStorage。同一地址下的 AGH 配置曾共用这些数据，同源脚本也可能读取。清理浏览器数据会丢失旧笔记，更换浏览器或端口后须回原地址导出。请在目标配置中点击“导出旧版浏览器笔记”，检查 JSON，再通过“导入 JSON”恢复；导入会覆盖目标配置，请先备份。旧副本保留在原地址。
+导入单个 JSON 上限 5 MiB；AGH 单次快照另受宿主服务和存储大小限制。声明兼容 AGH 0.1.x，实际使用需要宿主提供 profile 服务与 store。
+
 ## 核心功能
 
 - **随手记录**：粘贴文字或网页链接，自动识别 HTTP/HTTPS 链接；标题、标签可选。
@@ -78,7 +83,7 @@ AGH 版提供真正可操作的便签页面及会话工作台右侧面板，复�
 
 采用 ClipNote 不替换 AGH 的导航、对话、输入框等内置界面。恢复官方界面会撤下原生便签入口，不会删除本地便签。
 
-AGH 笔记保存在当前浏览器、当前 AGH 站点的本地存储中，不会跟随 AGH 用户账号同步。Chrome 扩展、Edge 扩展与 AGH 分别保存笔记；可通过 JSON 导出、导入互通。清除站点数据会清除 AGH 便签，请定期导出备份。
+1.1.4 起，AGH 按配置保存笔记。Chrome、Edge 与 AGH 的笔记可通过 JSON 导出、导入互通。迁移旧版数据请参见上方升级说明。
 
 AGH 客户端由 `tools/build-agh.mjs` 从现有浏览器页面、样式和交互逻辑生成，使用 Shadow DOM 隔离样式及元素 ID；不读取浏览器扩展笔记。
 
@@ -99,7 +104,7 @@ AGH 客户端由 `tools/build-agh.mjs` 从现有浏览器页面、样式和交�
 | `storage` | 在浏览器本地保存记录和分类 |
 | `clipboardWrite` | 通过复制按钮写入剪贴板 |
 
-未声明网页主机访问权限，也未设置内容脚本。代码不包含服务端接口、统计脚本或自动上传笔记的逻辑；点击记录链接时会正常打开对应网站。
+未声明网页主机访问权限，也未设置内容脚本。浏览器扩展不上传笔记；AGH 客户端通过宿主服务保存笔记；点击记录链接时会正常打开对应网站。
 
 ## 项目结构
 
@@ -147,7 +152,7 @@ Node 脚本仅使用内置模块；PowerShell 脚本使用 Windows 的 .NET/Syst
 
 ## 数据与隐私
 
-记录保存在本机浏览器配置中，不会自动同步到其他设备或浏览器。卸载扩展会清除其本地数据，请提前导出备份。
+浏览器扩展的记录保存在本机扩展配置中，卸载扩展前请导出备份。AGH 的记录保存在所连接宿主的当前配置中。
 
 导出的 JSON 包含笔记内容、分类和时间信息，应自行妥善保存。项目的 `.gitignore` 默认忽略 `clipnote-backup-*.json`、常见浏览器配置目录、环境变量文件和密钥文件。
 
@@ -157,8 +162,15 @@ Node 脚本仅使用内置模块；PowerShell 脚本使用 Windows 的 .NET/Syst
 - 发布前检查：清单、JavaScript 语法、图标格式及尺寸、页面资源路径已验证。
 - Edge：使用者已完成侧边栏功能测试并确认运行正常；自动化另验证了 Edge 149.0.4022.80 的加载、保存、链接识别和刷新持久化。
 - AGH：已在 `agh 0.1.0`、Node.js `24.20.0`、源码构建 `f6b4fda5fe24421bd5e929b8c16676fb3c9d927f` 中实测。ClipNote 1.1.2 的独立便签页、右侧面板、保存和刷新持久化通过；视觉实测确认 Shadow DOM 样式表生效、图标为 20 × 20 像素。React/DOM 回归另覆盖编辑、搜索、标签、收藏及卸载清理。
-- `engines.agh` 暂声明精确版本 `0.1.0`，对应已验证的宿主版本；未声称兼容所有旧版或未来版本。原生界面需要安装、信任、启用，并在「设置 → 应用」中明确采用。
-- 此次投稿保留真实的 `capabilities.ui: true`，需要市场维护者人工审核，不以删减权限或功能换取自动合并。
+- AGH 兼容范围为 `>=0.1.0 <0.2.0`。上面的桌面实测记录对应当时的宿主版本。
+- 1.1.4 的 AGH 能力声明包括界面（ui）和配置存储（store）。
+
+## Browser installation (English)
+
+1. Download and extract the source archive. Locate the folder containing `manifest.json`.
+2. Open `chrome://extensions` in Chrome or `edge://extensions` in Edge. Enable **Developer mode**.
+3. Choose **Load unpacked** and select that folder. Click the ClipNote toolbar icon to open its side panel.
+4. Export your notes as JSON before uninstalling. Chrome, Edge and each AGH profile keep separate notes.
 
 ## 许可证
 
@@ -170,6 +182,6 @@ Node 脚本仅使用内置模块；PowerShell 脚本使用 Windows 的 .NET/Syst
 
 源码仓库：https://github.com/gulimaoxkxin/clipnote-browser-extension
 
-AGH 包名：`@gulimaoxkxin/clipnote`。1.1.3 仅更新发布账号、包身份和投稿授权；三端界面及业务逻辑与已测试的 1.1.2 相同。浏览器扩展清单版本仍为 1.0.0，AGH 包版本为 1.1.3。
+AGH 包名：`@gulimaoxkxin/clipnote`。1.1.3 仅更新发布账号、包身份和投稿授权；三端界面及业务逻辑与已测试的 1.1.2 相同。此处为历史版本测试记录。
 
-AGH 原生界面需要安装、信任并启用插件后，在“设置 → 应用”预览并采用 ClipNote。真实声明 `ui` 能力，市场投稿需维护者人工审核。更换包身份后的确切发版尚未在干净 AGH 实例重新安装测试；上文运行测试记录对应原 1.1.2。
+AGH 原生界面需要安装、信任并启用插件后，在“设置 → 应用”预览并采用 ClipNote。

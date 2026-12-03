@@ -1,6 +1,6 @@
 {
   "name": "@gulimaoxkxin/clipnote",
-  "version": "1.1.3",
+  "version": "1.1.4",
   "private": true,
   "type": "module",
   "description": "ClipNote notes for Chrome, Edge and the AGH workbench",
@@ -38,7 +38,8 @@
         "id": "ext:gulimaoxkxin/clipnote",
         "apiRange": "^5.0.0",
         "capabilities": {
-          "ui": true
+          "ui": true,
+          "store": true
         },
         "metadata": {
           "displayName": "ClipNote",
@@ -61,10 +62,13 @@
               "zh-CN": "ClipNote 浏览器安装说明"
             },
             "markdown": {
-              "en": "ClipNote supports Chrome and Edge. Adopt the ClipNote application in Settings → Applications to enable the notes page and right workbench panel in AGH. Each environment stores notes separately; use JSON export/import to transfer notes.",
+              "en": "In Chrome (chrome://extensions) or Edge (edge://extensions), turn on Developer mode, choose Load unpacked and select the folder containing manifest.json. In AGH, install, trust and enable ClipNote, then adopt it in Settings → Applications. Notes are stored in the active AGH profile. Export JSON to back up notes or transfer them between environments.",
               "zh-CN": "# ClipNote\n\n浏览器版：在 Chrome 或 Edge 的扩展管理页开启开发者模式，加载包含 manifest.json 的 ClipNote 文件夹。\n\nAGH 版：在“设置 → 应用”中预览并采用 ClipNote 后，通过左侧 ClipNote 入口，或会话工作台右侧的 ClipNote 面板记笔记。\n\nChrome、Edge 与 AGH 各自保存数据，可通过导出和导入 JSON 互通，不会自动同步。"
             }
           }
+        ],
+        "inject": [
+          "services"
         ]
       }
     ],
@@ -90,6 +94,6 @@
     "build:agh": "node tools/build-agh.mjs"
   },
   "engines": {
-    "agh": "0.1.0"
+    "agh": ">=0.1.0 <0.2.0"
   }
 }

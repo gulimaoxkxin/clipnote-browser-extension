@@ -5,7 +5,10 @@
     "lifetime": "profile",
     "styles": [],
     "slots": [],
-    "services": [],
+    "services": [
+      "clipnote.read",
+      "clipnote.write"
+    ],
     "projections": [],
     "homeEntries": [
       {

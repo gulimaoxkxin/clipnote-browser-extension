@@ -53,12 +53,17 @@ async function load() {
 }
 
 async function save() {
-  const payload = { notes: state.notes, categories: state.categories };
+  const payload = structuredClone({ notes: state.notes, categories: state.categories });
+  document.body.inert = true;
+  try {
   if (hasExtStorage) {
     await chrome.storage.local.set({ [STORAGE_KEY]: payload });
   } else {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(payload)); } catch (e) {}
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
   }
+  } catch {
+    await load(); render(); throw Error("保存未确认，已重新读取笔记，请核对后重试");
+  } finally { document.body.inert = false; }
 }
 
 function normalizeNote(n) {
@@ -201,16 +206,7 @@ function flash(msg) {
 
 /* ---------------- 复制 ---------------- */
 async function copyText(text) {
-  try {
-    await navigator.clipboard.writeText(text);
-  } catch (e) {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    document.body.appendChild(ta);
-    ta.select();
-    try { document.execCommand('copy'); } catch (e2) {}
-    ta.remove();
-  }
+  await navigator.clipboard.writeText(text);
 }
 
 /* ---------------- 快速记录 ---------------- */
@@ -249,7 +245,7 @@ function onSaveNew() {
     favorite: false, createdAt: Date.now(), updatedAt: Date.now()
   });
   state.notes.push(note);
-  save().then(() => { resetComposer(); render(); flash('已保存'); });
+  save().then(() => { resetComposer(); render(); flash('已保存'); }).catch(() => flash('保存未确认，请重新打开核对后重试'));
 }
 
 /* ---------------- 编辑弹窗 ---------------- */
@@ -281,7 +277,7 @@ function onEditSave() {
   n.category = $('#editCategory').value || DEFAULT_CATEGORY;
   n.url = detectUrl(body) || n.url;
   n.updatedAt = Date.now();
-  save().then(() => { closeEdit(); render(); flash('已更新'); });
+  save().then(() => { closeEdit(); render(); flash('已更新'); }).catch(() => flash('保存未确认，请重新打开核对后重试'));
 }
 
 /* ---------------- 列表操作 ---------------- */
@@ -290,19 +286,19 @@ function onFav(id) {
   if (!n) return;
   n.favorite = !n.favorite;
   n.updatedAt = Date.now();
-  save().then(() => render());
+  save().then(() => render()).catch(() => flash('保存未确认，请重新打开核对后重试'));
 }
 function onCopy(id) {
   const n = state.notes.find((x) => x.id === id);
   if (!n) return;
   const text = n.url ? `${n.body}\n\n${n.url}` : n.body;
-  copyText(text).then(() => flash('已复制'));
+  copyText(text).then(() => flash('已复制'), () => flash('未能访问剪贴板，请选择文字手动复制'));
 }
 function onDelete(id) {
   if (armedDelete === id) {
     state.notes = state.notes.filter((n) => n.id !== id);
     armedDelete = null;
-    save().then(() => { render(); flash('已删除'); });
+    save().then(() => { render(); flash('已删除'); }).catch(() => flash('保存未确认，请重新打开核对后重试'));
   } else {
     armedDelete = id;
     render();
@@ -326,7 +322,7 @@ function onAddCategory() {
   if (state.categories.includes(name)) { flash('分类已存在'); return; }
   state.categories.push(name);
   input.value = '';
-  save().then(() => { render(); flash('已添加分类'); });
+  save().then(() => { render(); flash('已添加分类'); }).catch(() => flash('保存未确认，请重新打开核对后重试'));
 }
 
 /* ---------------- 备份 / 恢复 / 清空 ---------------- */
@@ -348,32 +344,55 @@ function exportJson() {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   flash('已导出 JSON 备份');
 }
-function importJson(file) {
-  const reader = new FileReader();
-  reader.onload = () => {
-    try {
-      const data = JSON.parse(reader.result);
-      const notes = Array.isArray(data) ? data : data.notes;
-      if (!Array.isArray(notes)) throw new Error('invalid');
-      const ok = window.confirm(`将导入 ${notes.length} 条记录并覆盖当前 ${state.notes.length} 条数据，确定继续吗？`);
-      if (!ok) return;
-      state.notes = notes.map(normalizeNote);
-      if (data && Array.isArray(data.categories)) {
-        state.categories = Array.from(new Set([...DEFAULT_CATEGORIES, ...data.categories]));
-      }
-      save().then(() => { render(); flash('数据已恢复'); });
-    } catch (e) {
-      flash('导入失败：不是有效的 ClipNote 备份');
-    }
-  };
-  reader.readAsText(file);
+function askBeforeReplace(message) {
+  const dialog = document.createElement('dialog');
+  const prompt = document.createElement('p');
+  prompt.textContent = message;
+  dialog.className = 'clipnote-confirm';
+  dialog.setAttribute('aria-label', message);
+  const cancel = document.createElement('button'), confirm = document.createElement('button');
+  cancel.textContent = '取消'; confirm.textContent = '确定';
+  dialog.append(prompt, cancel, confirm); document.body.appendChild(dialog);
+  return new Promise(resolve => {
+    cancel.onclick = () => dialog.close('cancel');
+    confirm.onclick = () => dialog.close('confirm');
+    dialog.onclose = () => { const ok = dialog.returnValue === 'confirm'; dialog.remove(); resolve(ok); };
+    dialog.showModal(); cancel.focus();
+  });
 }
-function onClear() {
-  if (!state.notes.length) { flash('已经是空的'); return; }
-  if (window.confirm(`确定清空全部 ${state.notes.length} 条记录吗？此操作不可撤销。`)) {
-    state.notes = [];
-    save().then(() => { render(); flash('已清空'); });
-  }
+function validateBackup(data) {
+  const notes = Array.isArray(data) ? data : data?.notes;
+  const strings = value => Array.isArray(value) && value.every(v => typeof v === 'string');
+  if (!Array.isArray(notes) || notes.length > 20000 ||
+    (data.categories !== undefined && !strings(data.categories))) throw Error('invalid');
+  const ids = new Set();
+  return notes.map(n => {
+    if (!n || typeof n !== 'object' || Array.isArray(n) || typeof n.body !== 'string' ||
+      ['id','title','category'].some(k => n[k] !== undefined && typeof n[k] !== 'string') ||
+      (n.tags !== undefined && !strings(n.tags)) ||
+      (n.favorite !== undefined && typeof n.favorite !== 'boolean') ||
+      ['createdAt','updatedAt'].some(k => n[k] !== undefined && (!Number.isSafeInteger(n[k]) || n[k]<0 || n[k]>8640000000000000)) ||
+      (n.url != null && (typeof n.url !== 'string' || !/^https?:\/\//i.test(n.url)))) throw Error('invalid');
+    const note = normalizeNote(n);
+    if(ids.has(note.id)) throw Error('duplicate');
+    ids.add(note.id); return note;
+  });
+}
+async function importJson(file) {
+  if(file.size > 5*1024*1024) { flash('备份超过 5 MiB，请缩小文件'); return; }
+  try {
+    const data=JSON.parse(await file.text()), notes=validateBackup(data);
+    if(!await askBeforeReplace('将用 '+notes.length+' 条记录覆盖当前 '+state.notes.length+' 条笔记，继续吗？')) return;
+    state.notes=notes;
+    if(Array.isArray(data.categories)) state.categories=[...new Set([...DEFAULT_CATEGORIES,...data.categories])];
+    await save(); render(); flash('数据已恢复');
+  } catch(e) { flash(e.message?.includes('保存') ? e.message : '导入失败，请检查备份格式或存储空间'); }
+}
+async function onClear() {
+  if(!state.notes.length) {flash('已经是空的');return;}
+  if(!await askBeforeReplace('确定清空全部 '+state.notes.length+' 条记录吗？此操作不可撤销。')) return;
+  state.notes=[];
+  try {await save();render();flash('已清空');} catch {flash('清空未确认，请重新打开核对');}
 }
 
 /* ---------------- 事件绑定 ---------------- */
@@ -435,6 +454,7 @@ function bindEvents() {
   });
 
   document.addEventListener('keydown', (e) => {
+    if ($('dialog[open]')) return;
     if (e.key === 'Escape') closeEdit();
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
       if (!$('#modal').hidden) onEditSave();
