@@ -17,11 +17,11 @@ export const clipnote = {
     const common = {scope:'profile',timeoutMs:5000,maxResultBytes:1048576};
     ctx.services.register({...common,name:'clipnote.read',kind:'query',
       inputSchema:{type:'object',additionalProperties:false,properties:{}},outputSchema:record,
-      handler:(_,context)=>context.store.get('notes') ?? empty()});
+      handler:async (_,context)=>context.store.get('notes') ?? empty()});
     ctx.services.register({...common,name:'clipnote.write',kind:'effect',inputSchema:record,
       outputSchema:{type:'object',properties:{revision},required:['revision']},
       effectPolicy:{isDestructive:true,isOpenWorld:false,replay:'never',requiresApproval:'never',approvalScopes:[]},
-      handler(input,context){
+      async handler(input,context){
         return context.store.transaction(()=>{
           context.signal.throwIfAborted();
           const current=context.store.get('notes') ?? empty();

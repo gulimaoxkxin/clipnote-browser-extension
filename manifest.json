@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "ClipNote 随手记",
   "short_name": "ClipNote",
-  "version": "1.1.4",
+  "version": "1.1.5",
   "description": "轻量级浏览器侧边栏备忘录：复制、粘贴、随手保存，无需离开当前网页。",
   "minimum_chrome_version": "114",
   "permissions": [

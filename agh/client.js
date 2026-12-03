@@ -514,7 +514,7 @@ export function ClipNote({services}) {
     sheet.replaceSync(styles);
     shadow.adoptedStyleSheets = [sheet];
     shadow.innerHTML = template;
-    return mount(shadow, () => { const message = globalThis.document.createElement('p'); message.setAttribute('role','alert'); message.textContent = 'ClipNote 加载失败，请检查 AGH 插件存储权限后重新打开。'; shadow.replaceChildren(message); }, services);
+    return mount(shadow, (error) => { const message = globalThis.document.createElement('p'); message.setAttribute('role','alert'); message.textContent = 'ClipNote 加载失败：' + (error?.message || String(error)) + '。请检查 AGH 插件存储权限后重新打开。'; shadow.replaceChildren(message); }, services);
   }, []);
   return h('section', {ref:host, 'aria-label':'ClipNote 随手记', className:'clipnote-host'});
 }
